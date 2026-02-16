@@ -17,7 +17,9 @@ groq_client = AsyncOpenAI(
 
 def get_system_prompt() -> str:
     """Generate system prompt for AI parser."""
-    current_datetime = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now = datetime.now()
+    current_datetime = now.strftime("%Y-%m-%d %H:%M:%S")
+    current_year = now.year
     categories_str = ", ".join(CATEGORIES)
 
     return f"""You are an expense tracking assistant. Current datetime: {current_datetime}
@@ -68,16 +70,16 @@ Period identifiers (DO NOT calculate dates, just identify the period):
 Examples:
 - "last year" → period: "last_year", month: null, year: null
 - "this month" → period: "this_month", month: null, year: null
-- "march" → period: "specific_month", month: 3, year: {current_datetime.year}
+- "march" → period: "specific_month", month: 3, year: {current_year}
 - "march 2024" → period: "specific_month", month: 3, year: 2024
 - "last month" → period: "last_month", month: null, year: null
 - "yesterday" → period: "yesterday", month: null, year: null
 - "june 2023" → period: "specific_month", month: 6, year: 2023
-- "december" → period: "specific_month", month: 12, year: {current_datetime.year}
+- "december" → period: "specific_month", month: 12, year: {current_year}
 
 Query type examples:
 - "how much on cigarettes last year" → query_type: "sum", category: "Cigarettes", period: "last_year"
-- "show march expenses" → query_type: "list", period: "specific_month", month: 3, year: {current_datetime.year}
+- "show march expenses" → query_type: "list", period: "specific_month", month: 3, year: {current_year}
 - "total for march 2024" → query_type: "sum", period: "specific_month", month: 3, year: 2024
 - "top categories last year" → query_type: "top_categories", period: "last_year"
 - "yesterday expenses" → query_type: "list", period: "yesterday"
@@ -86,7 +88,7 @@ Rules:
 - If the user speaks Slovak, set response_language/language to "sk"
 - If you cannot determine the amount, set amount to 0 and add "UNCLEAR" to description
 - Always pick the closest matching category. Use "Other" only as last resort
-- When user mentions just a month name without year, set year to current year ({current_datetime.year})
+- When user mentions just a month name without year, set year to current year ({current_year})
 - DO NOT calculate dates - just identify the period type
 - For specific months, always provide both month (1-12) and year
 - Common Slovak words: káva=coffee, cigarety=cigarettes, taxi=taxi, eurá/euro=euros, minul=spent, koľko=how much, mesiac=month, rok=year, týždeň=week, dnes=today, včera=yesterday

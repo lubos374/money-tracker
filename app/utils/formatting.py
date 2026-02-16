@@ -5,12 +5,14 @@ import csv
 from io import StringIO
 
 
-def format_log_confirmation(expense: dict) -> str:
+def format_log_confirmation(expense: dict, raw_transcript: str = None, show_debug: bool = True) -> str:
     """
     Format expense logging confirmation message.
 
     Args:
         expense: Dict with expense details
+        raw_transcript: Original transcribed text
+        show_debug: Whether to show debug info
 
     Returns:
         Formatted confirmation message
@@ -20,6 +22,7 @@ def format_log_confirmation(expense: dict) -> str:
     category = expense["category"]
     description = expense["description"]
     created_at = expense["created_at"]
+    expense_id = expense.get("id")
 
     # Format currency symbol
     currency_symbol = "€" if currency == "EUR" else currency
@@ -27,7 +30,15 @@ def format_log_confirmation(expense: dict) -> str:
     # Format datetime
     date_str = created_at.strftime("%d %b %Y, %H:%M")
 
-    return f"✓ {currency_symbol}{amount:.2f} — {category} — {description}\n   {date_str}"
+    message = f"✓ {currency_symbol}{amount:.2f} — {category} — {description}\n   {date_str}"
+
+    # Add debug info if requested
+    if show_debug:
+        message += f"\n   ID: #{expense_id}"
+        if raw_transcript:
+            message += f'\n   📝 Heard: "{raw_transcript}"'
+
+    return message
 
 
 def format_sum_query(result: dict, language: str = "en") -> str:

@@ -14,6 +14,7 @@ from app.bot.handlers import (
     last_command,
     delete_command,
     export_command,
+    verify_command,
     voice_handler,
     text_handler
 )
@@ -68,6 +69,7 @@ def main():
     application.add_handler(CommandHandler("last", last_command))
     application.add_handler(CommandHandler("delete", delete_command))
     application.add_handler(CommandHandler("export", export_command))
+    application.add_handler(CommandHandler("verify", verify_command))
 
     # Register message handlers
     application.add_handler(MessageHandler(filters.VOICE, voice_handler))

@@ -243,6 +243,53 @@ async def export_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("❌ Failed to export expenses. Please try again.")
 
 
+async def verify_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handle /verify command - show last expense with full details."""
+    user_id = update.effective_user.id
+
+    if not is_authorized(user_id):
+        return
+
+    try:
+        from app.database.connection import db
+
+        # Get last expense
+        query = "SELECT * FROM expenses ORDER BY created_at DESC LIMIT 1"
+        result = await db.fetch_one(query, ())
+
+        if not result:
+            await update.message.reply_text("📭 No expenses in database yet")
+            return
+
+        # Format detailed view
+        expense = dict(result)
+        message = f"""🔍 Last Expense (Full Details)
+
+ID: #{expense['id']}
+Amount: €{expense['amount']:.2f}
+Currency: {expense['currency']}
+Category: {expense['category']}
+Description: {expense['description']}
+Date: {expense['created_at']}
+Language: {expense['language']}
+
+📝 What you said:
+"{expense['raw_transcript']}"
+
+Database fields:
+• Year: {expense.get('year', 'N/A')}
+• Month: {expense.get('month', 'N/A')}
+• Week: {expense.get('week', 'N/A')}
+• Day of week: {expense.get('day_of_week', 'N/A')}
+"""
+
+        await update.message.reply_text(message)
+
+    except Exception as e:
+        logger.error(f"Verify command failed: {e}", exc_info=True)
+        await update.message.reply_text(f"❌ Verify failed: {str(e)}")
+
+
 async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle voice messages."""
     user_id = update.effective_user.id
@@ -266,9 +313,14 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await process_text(update, text)
 
     except Exception as e:
-        logger.error(f"Voice handling failed: {e}")
+        logger.error(f"Voice handling failed: {e}", exc_info=True)
         await update.message.reply_text(
-            "❌ Sorry, I couldn't process your voice message. Please try again or type your message."
+            f"❌ Voice Processing Error\n\n"
+            f"Error: {str(e)}\n\n"
+            f"Try:\n"
+            f"• Send voice again\n"
+            f"• Type instead: '3 euros cigarettes'\n"
+            f"• /verify to check if anything was saved"
         )
 
 
@@ -309,8 +361,8 @@ async def process_text(update: Update, text: str):
                 raw_transcript=text
             )
 
-            # Send confirmation
-            confirmation = format_log_confirmation(expense)
+            # Send confirmation with debug info
+            confirmation = format_log_confirmation(expense, raw_transcript=text, show_debug=True)
             await update.message.reply_text(confirmation)
 
         elif intent == "query":
@@ -338,11 +390,16 @@ async def process_text(update: Update, text: str):
             )
 
     except Exception as e:
-        logger.error(f"Text processing failed: {e}")
-        await update.message.reply_text(
-            "❌ Sorry, I couldn't understand that. Please try again.\n\n"
-            "Examples:\n"
-            "• '3 euros cigarettes'\n"
-            "• 'how much on cigarettes this month?'\n"
-            "• /help for more"
-        )
+        logger.error(f"Text processing failed: {e}", exc_info=True)
+
+        # Show detailed error in debug mode
+        error_msg = f"❌ Processing Error\n\n"
+        error_msg += f"What you said: \"{text}\"\n\n"
+        error_msg += f"Error: {str(e)}\n\n"
+        error_msg += "Try:\n"
+        error_msg += "• '3 euros cigarettes'\n"
+        error_msg += "• 'how much this month?'\n"
+        error_msg += "• /help for examples\n"
+        error_msg += "• /verify to check last expense"
+
+        await update.message.reply_text(error_msg)
