@@ -1,0 +1,12 @@
+version: "3.8"
+
+services:
+  expense-tracker:
+    build: .
+    container_name: expense-tracker
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data  # Persist SQLite database
+    networks:
+      - default
